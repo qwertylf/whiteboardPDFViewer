@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Все комнаты</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Calibri, sans-serif;
+        }
+
+        html,
+        body {
+            height: 100%;
+            overflow: hidden;
+            background: #2c2c2c;
+            color: white;
+        }
+
+        .app {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        /* ── header stays at top ── */
+        .app-header {
+            flex: 0 0 auto;
+            text-align: center;
+            padding: 18px 20px 10px;
+            background: #2c2c2c;
+            z-index: 10;
+            border-bottom: 2px solid rgba(255, 171, 61, 0.15);
+        }
+
+        .app-header h1 {
+            font-size: 32px;
+            margin: 0;
+            color: white;
+            letter-spacing: 0.5px;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+        }
+
+        .main-content {
+            display: flex;
+            flex: 1 1 0;
+            width: 100%;
+            overflow: hidden;
+            min-height: 0;
+        }
+
+        .left-panel {
+            flex: 0 0 50%;
+            width: 50%;
+            height: 100%;
+            position: sticky;
+            top: 0;
+            overflow: hidden;
+            background: #2c2c2c;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px 30px 30px;
+            z-index: 2;
+        }
+
+        .left-panel .panel-title {
+            font-size: 24px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+            margin-bottom: 20px;
+            text-align: center;
+            width: 100%;
+            color: white;
+        }
+
+        .search-container {
+            width: 100%;
+            max-width: 440px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1 1 auto;
+            justify-content: start;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 15px;
+            font-size: 20px;
+            background: rgba(255,255,255,0.064);
+            border: 2px solid #FFAA3DFF;
+            border-radius: 10px;
+            color: white;
+            text-align: center;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .search-input:hover {
+            background: rgba(255,255,255,0.064);
+        }
+
+        .search-input:focus {
+            outline: none;
+            background: rgba(255,255,255,0.064);
+        }
+
+        .search-input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .keyboard {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 440px;
+        }
+
+        .key {
+            padding: 15px 10px;
+            background: rgba(255,255,255,0.064);
+            border: 2px solid rgba(255,255,255,0.212);
+            border-radius: 10px;
+            color: white;
+            cursor: pointer;
+            font-size: 24px;
+            font-weight: bold;
+            text-align: center;
+            transition: all 0.3s ease;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .key:hover {
+            background: rgba(255, 171, 61, 0.331);
+            border: 2px solid #FFAA3D;
+        }
+
+        .key:active {
+            transform: scale(0.95);
+        }
+
+        .key.clear {
+            background: linear-gradient(135deg, rgba(255, 100, 100, 0.3), rgba(255, 80, 80, 0.5));
+        }
+
+        .key.clear:hover {
+            background: linear-gradient(135deg, rgba(255, 100, 100, 0.5), rgba(255, 80, 80, 0.7));
+        }
+
+        .key.backspace {
+            background: linear-gradient(135deg, rgba(255, 200, 100, 0.3), rgba(255, 180, 80, 0.5));
+        }
+
+        .key.backspace:hover {
+            background: linear-gradient(135deg, rgba(255, 200, 100, 0.5), rgba(255, 180, 80, 0.7));
+        }
+
+        .key.enter {
+            background: linear-gradient(135deg, rgba(100, 255, 100, 0.3), rgba(80, 255, 80, 0.5));
+        }
+
+        .key.enter:hover {
+            background: linear-gradient(135deg, rgba(100, 255, 100, 0.5), rgba(80, 255, 80, 0.7));
+        }
+
+        .search-results {
+            text-align: center;
+            margin: 10px 0 0;
+            font-size: 18px;
+            min-height: 28px;
+            width: 100%;
+            max-width: 440px;
+            color: #99ff99;
+            font-weight: 500;
+        }
+        .search-results:empty,
+        .status:empty,
+        .progress-bar:empty {
+            display: none;
+        }
+        .create-room {
+            width: 100%;
+            max-width: 440px;
+            box-sizing: border-box;
+        }
+        .create-room a {
+            display: block;
+            width: 100%;
+            text-decoration: none;
+        }
+        .create-room a .normal-btn {
+            display: block;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .normal-btn {
+            padding: 15px 30px;
+            background: rgba(255,255,255,0.064);
+            border: 2px solid #FFAA3D;
+            border-radius: 10px;
+            color: white;
+            cursor: pointer;
+            font-size: 24px;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+        .normal-btn:hover:not(:disabled) { background: rgba(255,255,255,0.3); }
+        .normal-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .right-panel {
+            flex: 0 0 50%;
+            width: 50%;
+            height: 100%;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 20px 30px 40px;
+            background: #2c2c2c;
+            scroll-behavior: smooth;
+        }
+
+        .right-panel .panel-title {
+            font-size: 24px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+            margin-bottom: 20px;
+            text-align: center;
+            width: 100%;
+            color: white;
+        }
+
+        .rooms-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 20px;
+            width: 100%;
+        }
+
+        .room-btn {
+            padding: 25px 15px;
+            background: rgba(255,255,255,0.064);
+            border: 2px solid rgba(255,255,255,0.212);
+            border-radius: 10px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 32px;
+            font-weight: bold;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 140px;
+            backdrop-filter: blur(10px);
+        }
+
+        .room-btn:hover {
+            transform: translateY(-2px);
+            background: rgba(255, 171, 61, 0.331);
+            border: 2px solid #FFAA3D;
+        }
+
+        .room-btn:active {
+            transform: scale(0.96);
+        }
+
+        .room-btn.selected {
+            background: rgba(255, 171, 61, 0.331);
+            border-color: #FFAA3DFF;
+            box-shadow: 0 0 20px rgba(255, 171, 61, 0.25);
+        }
+
+        .room-btn.highlighted {
+            border-color: #4CAF50;
+            background: rgba(76, 175, 80, 0.25);
+            box-shadow: 0 0 20px rgba(76, 175, 80, 0.2);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            font-size: 18px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .error {
+            background: rgba(255, 0, 0, 0.2);
+            border: 1px solid rgba(255, 100, 100, 0.5);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            text-align: center;
+            width: 100%;
+            backdrop-filter: blur(5px);
+            color: #ff9999;
+        }
+
+        #error-container {
+            width: 100%;
+        }
+
+        /* ── scrollbar styling for right panel ── */
+        .right-panel::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .right-panel::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+        }
+
+        .right-panel::-webkit-scrollbar-thumb {
+            background: rgba(255, 171, 61, 0.4);
+            border-radius: 8px;
+        }
+
+        .right-panel::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 171, 61, 0.6);
+        }
+
+        /* ── responsive tweaks ── */
+        @media (max-width: 768px) {
+            .left-panel {
+                padding: 16px 16px 20px;
+            }
+            .right-panel {
+                padding: 16px 16px 30px;
+            }
+            .left-panel .panel-title,
+            .right-panel .panel-title {
+                font-size: 20px;
+            }
+            .search-input {
+                font-size: 18px;
+                padding: 12px;
+            }
+            .key {
+                font-size: 20px;
+                padding: 12px 8px;
+            }
+            .room-btn {
+                font-size: 26px;
+                min-height: 110px;
+                padding: 18px 12px;
+            }
+            .app-header h1 {
+                font-size: 26px;
+            }
+            .keyboard {
+                gap: 10px;
+            }
+            .rooms-container {
+                grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+                gap: 14px;
+            }
+        }
+
+        /* @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+                overflow-y: auto;
+            }
+            .left-panel {
+                flex: 0 0 auto;
+                width: 100%;
+                position: relative;
+                top: auto;
+                height: auto;
+                border-right: none;
+                border-bottom: 2px solid rgba(255, 171, 61, 0.2);
+                padding: 16px;
+            }
+            .right-panel {
+                flex: 0 0 auto;
+                width: 100%;
+                height: auto;
+                overflow-y: visible;
+                padding: 16px;
+            }
+            .app {
+                height: auto;
+                min-height: 100vh;
+                overflow-y: auto;
+            }
+            html,
+            body {
+                overflow: auto;
+            }
+            .search-container {
+                max-width: 100%;
+            }
+            .keyboard {
+                max-width: 100%;
+            }
+            .search-results {
+                max-width: 100%;
+            }
+            .rooms-container {
+                grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            }
+            .app-header {
+                padding: 14px 16px 8px;
+            }
+            .app-header h1 {
+                font-size: 24px;
+            }
+        } */
+
+        /* @media (max-width: 400px) {
+            .room-btn {
+                font-size: 22px;
+                min-height: 90px;
+                padding: 14px 10px;
+            }
+            .rooms-container {
+                grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+                gap: 12px;
+            }
+            .key {
+                font-size: 18px;
+                padding: 10px 6px;
+            }
+            .search-input {
+                font-size: 16px;
+                padding: 10px;
+            }
+        } */
+    </style>
+</head>
+<body>
+
+    <div class="app">
+        <header class="app-header">
+            <h1>Все комнаты</h1>
+        </header>
+
+        <div class="main-content">
+
+            <div class="left-panel">
+                <div class="panel-title">Введите номер комнаты:</div>
+                <div class="search-container">
+                    <input type="text" class="search-input" id="search-input" readonly>
+
+                    <div class="keyboard">
+                        <div class="key" data-key="1">1</div>
+                        <div class="key" data-key="2">2</div>
+                        <div class="key" data-key="3">3</div>
+                        <div class="key" data-key="4">4</div>
+                        <div class="key" data-key="5">5</div>
+                        <div class="key" data-key="6">6</div>
+                        <div class="key" data-key="7">7</div>
+                        <div class="key" data-key="8">8</div>
+                        <div class="key" data-key="9">9</div>
+                        <div class="key clear" data-key="clear">Очистить</div>
+                        <div class="key" data-key="0">0</div>
+                        <div class="key enter" data-key="enter">Ввести</div>
+                    </div>
+
+                    <div class="search-results" id="search-results"></div>
+                </div>
+                <div class="create-room">
+                    <a href="CreateRoom.html">
+                        <button id="createRoomBtn" class="normal-btn">К созданию комнаты</button>
+                    </a>
+                    <div id="upload-status" class="status"></div>
+                    <div id="progress-bar" class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+                </div>
+            </div>
+
+            
+            <div class="right-panel">
+                <div class="panel-title">Или выберите из списка:</div>
+
+                <div class="loading" id="loading">
+                    <p>Loading available rooms...</p>
+                </div>
+
+                <div id="error-container"></div>
+
+                <div id="rooms-container" class="rooms-container" style="display: none;">
+                    <!-- Room buttons will be dynamically added here -->
+                </div>
+            </div>
+
+        </div>
+        <!-- /main-content -->
+    </div>
+    <!-- /app -->
+
+    <script>
+        let selectedRoom = null;
+        let roomsData = null;
+        let filteredRooms = [];
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const loadingEl = document.getElementById('loading');
+            const errorContainer = document.getElementById('error-container');
+            const roomsContainer = document.getElementById('rooms-container');
+            const searchInput = document.getElementById('search-input');
+            const searchResults = document.getElementById('search-results');
+
+            // Initialize keyboard
+            initializeKeyboard();
+
+            loadRoomData();
+
+            async function loadRoomData() {
+                try {
+                    const response = await fetch('get-file.php');
+                    const result = await response.json();
+
+                    if (result.success) {
+                        roomsData = result.data;
+                        filteredRooms = [...roomsData.Rooms];
+                        displayRooms(filteredRooms);
+                        loadingEl.style.display = 'none';
+                        roomsContainer.style.display = 'grid';
+                    } else {
+                        throw new Error(result.message || 'Failed to load room data');
+                    }
+                } catch (error) {
+                    console.error('Error loading room data:', error);
+                    showError('Failed to load room data: ' + error.message);
+                    loadingEl.style.display = 'none';
+                }
+            }
+
+            function initializeKeyboard() {
+                const keys = document.querySelectorAll('.key');
+
+                keys.forEach(key => {
+                    key.addEventListener('click', function() {
+                        const keyValue = this.getAttribute('data-key');
+                        handleKeyPress(keyValue);
+                    });
+                });
+
+                // Also allow physical keyboard input
+                searchInput.addEventListener('keydown', function(e) {
+                    if (e.key >= '0' && e.key <= '9') {
+                        handleKeyPress(e.key);
+                        e.preventDefault();
+                    } else if (e.key === 'Backspace') {
+                        handleKeyPress('backspace');
+                        e.preventDefault();
+                    } else if (e.key === 'Escape' || e.key === 'Delete') {
+                        handleKeyPress('clear');
+                        e.preventDefault();
+                    } else if (e.key === 'Enter') {
+                        handleKeyPress('enter');
+                        e.preventDefault();
+                    }
+                });
+
+                // Remove readonly to allow focus
+                searchInput.removeAttribute('readonly');
+                searchInput.focus();
+            }
+
+            function handleKeyPress(key) {
+                const currentValue = searchInput.value;
+
+                switch (key) {
+                    case 'clear':
+                        searchInput.value = '';
+                        break;
+                    case 'backspace':
+                        searchInput.value = currentValue.slice(0, -1);
+                        break;
+                    case 'enter':
+                        selectRoomByInput();
+                        break;
+                    default:
+                        if (currentValue.length < 6) { // Limit input length
+                            searchInput.value = currentValue + key;
+                        }
+                        break;
+                }
+
+                filterRooms(searchInput.value);
+            }
+
+            function filterRooms(searchTerm) {
+                if (!searchTerm) {
+                    filteredRooms = [...roomsData.Rooms];
+                    searchResults.textContent = '';
+                } else {
+                    filteredRooms = roomsData.Rooms.filter(room =>
+                        room.Number.includes(searchTerm)
+                    );
+
+                    if (filteredRooms.length === 0) {
+                        searchResults.textContent = 'No rooms found matching "' + searchTerm + '"';
+                        searchResults.style.color = '#ff9999';
+                    } else {
+                        searchResults.textContent = `Found ${filteredRooms.length} room(s)`;
+                        searchResults.style.color = '#99ff99';
+
+                        // Auto-select if only one room matches
+                        if (filteredRooms.length === 1) {
+                            highlightRoom(filteredRooms[0].Number);
+                        }
+                    }
+                }
+
+                displayRooms(filteredRooms);
+            }
+
+            function highlightRoom(roomNumber) {
+                document.querySelectorAll('.room-btn').forEach(btn => {
+                    btn.classList.remove('highlighted');
+                    if (btn.getAttribute('data-room') === roomNumber) {
+                        btn.classList.add('highlighted');
+                        btn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                });
+            }
+
+            function selectFirstFilteredRoom() {
+                if (filteredRooms.length > 0) {
+                    const roomNumber = filteredRooms[0].Number;
+                    setCookie("RoomNumber", roomNumber);
+                    window.location.href = `PDFViewer.HTML`;
+                }
+            }
+
+            function selectRoomByInput() {
+                const roomNumber = searchInput.value.trim();
+
+                if (!roomNumber) {
+                    searchResults.textContent = 'Please enter a room number';
+                    searchResults.style.color = '#ff9999';
+                    return;
+                }
+
+                const foundRoom = roomsData.Rooms.find(room => room.Number === roomNumber);
+
+                if (foundRoom) {
+                    setCookie("RoomNumber", roomNumber);
+                    window.location.href = `PDFViewer.HTML`;
+                } else {
+                    searchResults.textContent = `Room ${roomNumber} not found`;
+                    searchResults.style.color = '#ff9999';
+
+                    // Check if there are any similar rooms
+                    const similarRooms = roomsData.Rooms.filter(room =>
+                        room.Number.includes(roomNumber)
+                    );
+
+                    if (similarRooms.length > 0) {
+                        searchResults.textContent += `. Did you mean: ${similarRooms.slice(0, 3).map(r => r.Number).join(', ')}?`;
+                        // Highlight similar rooms
+                        displayRooms(similarRooms);
+                    }
+                }
+            }
+
+            function displayRooms(rooms) {
+                roomsContainer.innerHTML = '';
+
+                if (!rooms || rooms.length === 0) {
+                    if (searchInput.value) {
+                        // Don't show error if we're searching and no results
+                        return;
+                    }
+                    showError('No rooms available');
+                    return;
+                }
+
+                // Sort rooms by number
+                rooms.sort((a, b) => {
+                    const numA = parseInt(a.Number);
+                    const numB = parseInt(b.Number);
+                    return numA - numB;
+                });
+
+                rooms.forEach(room => {
+                    const roomBtn = document.createElement('div');
+                    roomBtn.className = 'room-btn';
+                    roomBtn.textContent = room.Number;
+                    roomBtn.setAttribute('data-room', room.Number);
+
+                    roomBtn.addEventListener('click', function() {
+                        document.querySelectorAll('.room-btn').forEach(btn => {
+                            btn.classList.remove('selected');
+                        });
+
+                        roomBtn.classList.add('selected');
+                        selectedRoom = room.Number;
+
+                        setCookie("RoomNumber", selectedRoom);
+                        window.location.href = `PDFViewer.HTML`;
+                    });
+
+                    roomsContainer.appendChild(roomBtn);
+                });
+
+                // Apply highlighting without causing recursion
+                applySearchHighlighting();
+            }
+
+            function applySearchHighlighting() {
+                // Only apply highlighting if there's an active search
+                if (!searchInput.value) {
+                    document.querySelectorAll('.room-btn').forEach(btn => {
+                        btn.classList.remove('highlighted');
+                    });
+                    return;
+                }
+
+                // Highlight rooms that match the current search
+                document.querySelectorAll('.room-btn').forEach(btn => {
+                    const roomNumber = btn.getAttribute('data-room');
+                    if (roomNumber.includes(searchInput.value)) {
+                        btn.classList.add('highlighted');
+                    } else {
+                        btn.classList.remove('highlighted');
+                    }
+                });
+            }
+
+            function showError(message) {
+                errorContainer.innerHTML = '<div class="error">' + message + '</div>';
+            }
+        });
+
+        function setCookie(name, value, days = 1) {
+            const date = new Date();
+            date.setTime(date.getTime() + (days * 24 * 60 * 60 * 1000));
+            const expires = "expires=" + date.toUTCString();
+            document.cookie = name + "=" + value + ";" + expires + ";path=/";
+        }
+
+        function getCookie(name) {
+            const nameEQ = name + "=";
+            const cookies = document.cookie.split(';');
+
+            for (let i = 0; i < cookies.length; i++) {
+                let cookie = cookies[i];
+                while (cookie.charAt(0) === ' ') {
+                    cookie = cookie.substring(1);
+                }
+                if (cookie.indexOf(nameEQ) === 0) {
+                    return cookie.substring(nameEQ.length, cookie.length);
+                }
+            }
+            return null;
+        }
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,117 @@
+{
+    "Rooms": [
+        {
+            "Number": "1",
+            "PageValue": "3"
+        },
+        {
+            "Number": "2",
+            "PageValue": "3"
+        },
+        {
+            "Number": "9208",
+            "PageValue": 1,
+            "PDFLink": "./Uploads/9208.pdf",
+            "Date": "12.04.2026",
+            "ExpiredDate": "12.06.2026"
+        },
+        {
+            "Number": "4900",
+            "PageValue": 1,
+            "PDFLink": "./Uploads/4900.pdf",
+            "Date": "12.04.2026",
+            "ExpiredDate": "12.06.2026"
+        },
+        {
+            "Number": "9757",
+            "PageValue": 1,
+            "PDFLink": "./Uploads/9757.pdf",
+            "Date": "12.04.2026",
+            "ExpiredDate": "12.06.2026"
+        },
+        {
+            "Number": "2208",
+            "PageValue": 1,
+            "PDFLink": "./Uploads/2208.pdf",
+            "Date": "12.04.2026",
+            "ExpiredDate": "12.06.2026"
+        },
+        {
+            "Number": "6757",
+            "PageValue": 1,
+            "PDFLink": "./Uploads/6757.pdf",
+            "Date": "12.04.2026",
+            "ExpiredDate": "12.06.2026"
+        },
+        {
+            "Number": "4647",
+            "PageValue": 1,
+            "PDFLink": "./Uploads/4647.pdf",
+            "Date": "12.04.2026",
+            "ExpiredDate": "12.06.2026"
+        },
+        {
+            "Number": "3272",
+            "PageValue": 1,
+            "PDFLink": "./Uploads/3272.pdf",
+            "Date": "12.04.2026",
+            "ExpiredDate": "12.06.2026"
+        },
+        {
+            "Number": "5527",
+            "PageValue": 1,
+            "PDFLink": "./Uploads/5527.pdf",
+            "Date": "12.04.2026",
+            "ExpiredDate": "12.06.2026"
+        },
+        {
+            "Number": "2673",
+            "PageValue": 1,
+            "PDFLink": "./Uploads/2673.pdf",
+            "Date": "12.04.2026",
+            "ExpiredDate": "12.06.2026"
+        },
+        {
+            "Number": "2759",
+            "PageValue": 1,
+            "PDFLink": "./Uploads/2759.pdf",
+            "Date": "12.04.2026",
+            "ExpiredDate": "12.06.2026"
+        },
+        {
+            "Number": "1922",
+            "PageValue": "2",
+            "PDFLink": "./Uploads/1922.pdf",
+            "Date": "12.04.2026",
+            "ExpiredDate": "12.06.2026"
+        },
+        {
+            "Number": "8858",
+            "PageValue": "0",
+            "PDFLink": "./Uploads/8858.mp4",
+            "FileType": "video",
+            "Date": "12.05.2026",
+            "ExpiredDate": "12.07.2026"
+        },
+        {
+            "Number": "4436",
+            "PageValue": "2",
+            "IsPlaying": false,
+            "LastUpdate": 1796463814807,
+            "PDFLink": "./Uploads/4436.pdf",
+            "FileType": "pdf",
+            "Date": "12.05.2026",
+            "ExpiredDate": "12.07.2026"
+        },
+        {
+            "Number": "4755",
+            "PageValue": "0",
+            "IsPlaying": false,
+            "LastUpdate": 1796463797479,
+            "PDFLink": "./Uploads/4755.pdf",
+            "FileType": "pdf",
+            "Date": "12.05.2026",
+            "ExpiredDate": "12.07.2026"
+        }
+    ]
+}

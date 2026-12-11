@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Просмотр презентации</title>
+    <link rel="icon" href="data:,">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.min.js"></script>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: Arial, sans-serif; }
+        body { background: #2c2c2c; color: white; }
+        .container { display: flex; flex-direction: column; height: 100vh; }
+        h1 { text-align: center; font-size: 5vh; }
+        .pdf-container { padding: 5vh; display: flex; justify-content: center; align-items: center; flex: 1; overflow: hidden; }
+        .pdf-viewer { display: none; text-align: center; width: 100%; height: 100%; overflow: auto; position: relative; }
+        .slide-placeholder { text-align: center; opacity: 0.9; }
+        .navigation { display: flex; justify-content: center; align-items: center; gap: 1vh; flex-wrap: wrap; padding: 1vh; }
+        .nav-btn { padding: 2vh 3vh; background: rgba(255,171,61,0.2); border: 0.2vh solid #FFAA3D; border-radius: 3vh; color: white; cursor: pointer; font-size: 3vh; font-weight: bold; }
+        .nav-btn:hover:not(:disabled) { background: rgba(255,171,61,0.33); }
+        .nav-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .page-info { margin: 0 5vh; font-size: 5vh; font-size: 3vh;}
+        .loading { text-align: center; padding: 20px; }
+        .error { background: rgba(255,0,0,0.2); border: 1px solid rgba(255,100,100,0.5); padding: 15px; border-radius: 10px; margin: 10px 0; text-align: center; }
+        canvas { max-width: 100%; height: auto; border-radius: 5px; }
+        .autoplay-overlay {
+            position: absolute; inset: 0;
+            background: rgba(0,0,0,0.75);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 2.5vh; color: white; cursor: pointer; z-index: 10;
+            text-align: center; padding: 20px;
+        }
+        .sync-badge {
+            position: fixed; top: 10px; right: 10px;
+            background: rgba(0,0,0,0.6);
+            padding: 6px 12px; border-radius: 6px;
+            font-size: 12px; color: #99ff99; z-index: 100;
+            font-family: monospace;
+        }
+        .sync-badge.out { color: #ffcc66; }
+        .spinner {
+            display: inline-block;
+            font-size: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to   { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="loading" id="loading"><p>Loading...</p></div>
+        <div id="error-container"></div>
+
+        <div class="pdf-container" id="pdf-container">
+            <div class="slide-placeholder" id="slide-placeholder">
+                <div class="spinner">◐</div>
+            </div>
+            <div class="pdf-viewer" id="pdf-viewer"></div>
+        </div>
+
+        <div class="navigation">
+            <h1 id="room-title">Комната</h1>
+            <button class="nav-btn" id="first-btn">&laquo;</button>
+            <button class="nav-btn" id="prev-btn">&lsaquo;</button>
+            <div class="page-info" id="page-info"><span id="current-page">1</span> / <span id="total-pages">0</span></div>
+            <button class="nav-btn" id="next-btn">&rsaquo;</button>
+            <button class="nav-btn" id="last-btn">&raquo;</button>
+        </div>
+    </div>
+
+    <div class="sync-badge" id="sync-badge" style="display:none;">sync</div>
+
+    <script>
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+
+        function init() {
+            if (typeof pdfjsLib === 'undefined') { setTimeout(init, 100); return; }
+            pdfjsLib.GlobalWorkerOptions.workerSrc = null;
+            startViewer();
+        }
+
+        function startViewer() {
+            var loading          = document.getElementById('loading');
+            var errorContainer   = document.getElementById('error-container');
+            var slidePlaceholder = document.getElementById('slide-placeholder');
+            var pdfViewer        = document.getElementById('pdf-viewer');
+            var currentPageEl    = document.getElementById('current-page');
+            var totalPagesEl     = document.getElementById('total-pages');
+            var pageInfo         = document.getElementById('page-info');
+            var prevBtn          = document.getElementById('prev-btn');
+            var nextBtn          = document.getElementById('next-btn');
+            var firstBtn         = document.getElementById('first-btn');
+            var lastBtn          = document.getElementById('last-btn');
+            var title            = document.getElementById('room-title');
+            var pdfcontainer     = document.getElementById('pdf-container');
+            var syncBadge        = document.getElementById('sync-badge');
+
+            var roomNumber = getCookie('RoomNumber');
+            title.innerText = roomNumber || '';
+
+            // ── PDF state ──
+            var pdfDoc = null;
+            var pdfFilePath = null;
+            var currentPage = 1;
+            var totalPages = 0;
+            var pdfScale = 1.2;
+
+            // ── Video state ──
+            var mediaType = 'pdf';
+            var videoEl = null;
+            var autoplayBlocked = false;
+
+            // ── Sync state ──
+            var serverClockOffset = 0;      // serverNow − Date.now()
+            var lastAppliedSeekAt = 0;
+            var lastHeartbeatAt = 0;
+            var applyingExternalSeek = false;
+            var isVideoHost = false;        // считается «хостом» после первого действия
+
+            function showError(msg) {
+                errorContainer.innerHTML = '<div class="error">' + msg + '</div>';
+                loading.style.display = 'none';
+            }
+
+            // ═══════════════════════════════════════════════════
+            //  PDF
+            // ═══════════════════════════════════════════════════
+
+            function loadPDF() {
+                loading.style.display = 'block';
+                errorContainer.innerHTML = '';
+
+                pdfjsLib.getDocument(pdfFilePath).promise.then(function(pdf) {
+                    pdfDoc = pdf;
+                    totalPages = pdf.numPages;
+                    currentPage = 1;
+                    totalPagesEl.textContent = totalPages;
+
+                    loading.style.display = 'none';
+                    slidePlaceholder.style.display = 'none';
+                    pdfViewer.style.display = 'block';
+
+                    renderPage(1);
+                    updateNav();
+                }).catch(function(err) {
+                    showError('Failed to load PDF: ' + (err.message || 'unknown'));
+                });
+            }
+
+            function renderPage(pageNum) {
+                if (!pdfDoc || pageNum < 1 || pageNum > totalPages) return;
+
+                pdfDoc.getPage(pageNum).then(function(page) {
+                    var viewport = page.getViewport({ scale: pdfScale });
+                    var canvas = document.createElement('canvas');
+                    canvas.height = viewport.height;
+                    canvas.width = viewport.width;
+                    page.render({ canvasContext: canvas.getContext('2d'), viewport: viewport }).promise.then(function() {
+                        pdfViewer.innerHTML = '';
+                        pdfViewer.appendChild(canvas);
+                        currentPage = pageNum;
+                        currentPageEl.textContent = pageNum;
+                        updateNav();
+                    });
+                }).catch(function(err) {
+                    showError('Render error: ' + err.message);
+                });
+            }
+
+            function updateNav() {
+                prevBtn.disabled  = currentPage <= 1;
+                firstBtn.disabled = currentPage <= 1;
+                nextBtn.disabled  = currentPage >= totalPages;
+                lastBtn.disabled  = currentPage >= totalPages;
+            }
+
+            function goToPage(n) {
+                if (n >= 1 && n <= totalPages) renderPage(n);
+                pushVideoState(null, n, null); // для PDF isPlaying не передаём
+            }
+
+            // ═══════════════════════════════════════════════════
+            //  VIDEO
+            // ═══════════════════════════════════════════════════
+
+            function initVideo(startTime, startPlaying) {
+                loading.style.display = 'none';
+                slidePlaceholder.style.display = 'none';
+                pdfViewer.style.display = 'block';
+                pdfViewer.innerHTML = '';
+
+                // скрываем PDF-навигацию
+                [firstBtn, prevBtn, nextBtn, lastBtn].forEach(function(b) { b.style.display = 'none'; });
+                pageInfo.style.display = 'none';
+
+                videoEl = document.createElement('video');
+                videoEl.src = pdfFilePath;
+                videoEl.controls = true;
+                videoEl.preload = 'auto';
+                videoEl.playsInline = true;
+                videoEl.style.maxWidth = '100%';
+                videoEl.style.maxHeight = '70vh';
+                videoEl.style.borderRadius = '5px';
+                pdfViewer.appendChild(videoEl);
+
+                videoEl.addEventListener('loadedmetadata', function() {
+                    if (startTime > 0 && startTime < videoEl.duration) {
+                        applyingExternalSeek = true;
+                        videoEl.currentTime = startTime;
+                    }
+                    if (startPlaying) {
+                        tryAutoplay();
+                    }
+                });
+
+                // ── Host events ──
+                // Игрок сдвинул позицию мышкой в контролах
+                videoEl.addEventListener('seeked', function() {
+                    if (applyingExternalSeek) {
+                        applyingExternalSeek = false;
+                        return;
+                    }
+                    becomeHost();
+                    pushVideoState(videoEl.currentTime, null, !videoEl.paused);
+                });
+
+                // Play/pause кнопкой в контролах
+                videoEl.addEventListener('play', function() {
+                    if (applyingExternalSeek) return;
+                    becomeHost();
+                    pushVideoState(videoEl.currentTime, null, true);
+                });
+
+                videoEl.addEventListener('pause', function() {
+                    if (applyingExternalSeek) return;
+                    becomeHost();
+                    pushVideoState(videoEl.currentTime, null, false);
+                });
+
+                syncBadge.style.display = 'block';
+            }
+
+            function becomeHost() {
+                if (!isVideoHost) {
+                    isVideoHost = true;
+                    console.log('[sync] you are the host now');
+                }
+            }
+
+            async function tryAutoplay() {
+                try {
+                    await videoEl.play();
+                } catch (e) {
+                    showAutoplayOverlay();
+                }
+            }
+
+            function showAutoplayOverlay() {
+                if (autoplayBlocked) return;
+                autoplayBlocked = true;
+
+                var overlay = document.createElement('div');
+                overlay.className = 'autoplay-overlay';
+                overlay.innerHTML = '<div>▶ Click to join live playback</div>';
+                overlay.addEventListener('click', function() {
+                    overlay.remove();
+                    autoplayBlocked = false;
+                    videoEl.play().catch(function(){});
+                });
+                pdfViewer.appendChild(overlay);
+            }
+
+            // ═══════════════════════════════════════════════════
+            //  SYNC — отправка состояния на сервер (host)
+            // ═══════════════════════════════════════════════════
+
+            async function pushVideoState(time, pageValue, isPlaying) {
+                var body = { roomNumber: roomNumber };
+
+                if (pageValue !== null) {
+                    body.newPageValue = String(pageValue);
+                } else if (time !== null) {
+                    body.newPageValue = String(time.toFixed(3));
+                }
+
+                if (isPlaying !== null) {
+                    body.isPlaying = !!isPlaying;
+                }
+
+                try {
+                    var resp = await fetch('data-update.php', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(body)
+                    });
+                    var json = await resp.json();
+                    if (json.serverTime) {
+                        serverClockOffset = json.serverTime - Date.now();
+                    }
+                    lastHeartbeatAt = Date.now();
+                } catch (e) {
+                    console.warn('[sync] push failed:', e.message);
+                }
+            }
+
+            // ═══════════════════════════════════════════════════
+            //  SYNC — опрос сервера (все)
+            // ═══════════════════════════════════════════════════
+
+            async function pollServer() {
+                var json;
+                try {
+                    var resp = await fetch('get-file.php', { cache: 'no-store' });
+                    json = await resp.json();
+                } catch (e) {
+                    syncBadge.className = 'sync-badge out';
+                    syncBadge.textContent = 'offline';
+                    return;
+                }
+                if (!json.success || !json.data || !json.data.Rooms) return;
+
+                if (json.serverTime) {
+                    serverClockOffset = json.serverTime - Date.now();
+                }
+                syncBadge.className = 'sync-badge';
+                syncBadge.textContent = isVideoHost ? 'host' : 'sync';
+
+                var room = json.data.Rooms.find(function(r) { return r.Number === roomNumber; });
+                if (!room) return;
+
+                if (mediaType === 'video') {
+                    applyVideoState(room);
+                } else if (pdfDoc) {
+                    var targetPage = parseInt(room.PageValue);
+                    if (targetPage >= 1 && targetPage <= totalPages && targetPage !== currentPage) {
+                        renderPage(targetPage);
+                    }
+                }
+            }
+
+            function applyVideoState(room) {
+                if (!videoEl || !videoEl.duration) return;
+
+                var pageValue = parseFloat(room.PageValue) || 0;
+                var isPlaying = !!room.IsPlaying;
+                var lastUpdate = parseInt(room.LastUpdate) || 0;
+
+                // Сколько секунд прошло с момента записи (по серверным часам!)
+                var serverNow = Date.now() + serverClockOffset;
+                var elapsed = isPlaying && lastUpdate > 0
+                    ? Math.max(0, (serverNow - lastUpdate) / 1000)
+                    : 0;
+
+                var expected = pageValue + elapsed;
+                if (expected > videoEl.duration) expected = videoEl.duration;
+
+                // ── Синхронизация play/pause ──
+                if (isPlaying && videoEl.paused && !autoplayBlocked) {
+                    videoEl.play().catch(function() {
+                        showAutoplayOverlay();
+                    });
+                } else if (!isPlaying && !videoEl.paused) {
+                    applyingExternalSeek = true;
+                    videoEl.pause();
+                    // applyingExternalSeek сбросится в pause-обработчике не сработает
+                    // (мы уже в обработчике), поэтому сбрасываем вручную:
+                    setTimeout(function() { applyingExternalSeek = false; }, 50);
+                }
+
+                // ── Синхронизация позиции ──
+                var drift = Math.abs(videoEl.currentTime - expected);
+                if (drift > 1.0) {
+                    applyingExternalSeek = true;
+                    videoEl.currentTime = expected;
+                }
+
+                // ── Heartbeat от хоста ──
+                // Если мы хост и играем — раз в 2 сек пишем актуальное время,
+                // чтобы новым посетителям было от чего отталкиваться.
+                if (isVideoHost && !videoEl.paused &&
+                    Date.now() - lastHeartbeatAt > 2000) {
+                    pushVideoState(videoEl.currentTime, null, true);
+                }
+            }
+
+            // ═══════════════════════════════════════════════════
+            //  INIT
+            // ═══════════════════════════════════════════════════
+
+            (async function getRoomData() {
+                try {
+                    var resp = await fetch('get-file.php', { cache: 'no-store' });
+                    var json = await resp.json();
+                    if (!json.success || !json.data || !json.data.Rooms) {
+                        showError('Room data unavailable');
+                        return;
+                    }
+                    if (json.serverTime) {
+                        serverClockOffset = json.serverTime - Date.now();
+                    }
+
+                    var room = json.data.Rooms.find(function(r) { return r.Number === roomNumber; });
+                    if (!room) { showError('Room not found'); return; }
+
+                    pdfFilePath = room.PDFLink;
+                    mediaType = room.FileType ||
+                        (pdfFilePath.toLowerCase().endsWith('.pdf') ? 'pdf' : 'video');
+
+                    var startValue  = parseFloat(room.PageValue) || 0;
+                    var startPlaying = !!room.IsPlaying;
+
+                    if (mediaType === 'video') {
+                        initVideo(startValue, startPlaying);
+                    } else {
+                        loadPDF();
+                    }
+
+                    setInterval(pollServer, 1000);
+                } catch (e) {
+                    showError('Failed to load room: ' + e.message);
+                }
+            })();
+
+            // ── PDF-навигация ──
+            firstBtn.addEventListener('click', function() { goToPage(1); });
+            prevBtn.addEventListener('click',  function() { goToPage(currentPage - 1); });
+            nextBtn.addEventListener('click',  function() { goToPage(currentPage + 1); });
+            lastBtn.addEventListener('click',  function() { goToPage(totalPages); });
+            pdfcontainer.addEventListener('click', function() {
+                if (mediaType === 'pdf' && pdfDoc) goToPage(currentPage + 1);
+            });
+            document.addEventListener('keydown', function(e) {
+                if (mediaType !== 'pdf' || !pdfDoc) return;
+                if (e.key === 'ArrowLeft'  || e.key === 'PageUp')   { if (currentPage > 1) goToPage(currentPage - 1); }
+                if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { if (currentPage < totalPages) goToPage(currentPage + 1); }
+                if (e.key === 'Home') goToPage(1);
+                if (e.key === 'End')  goToPage(totalPages);
+            });
+        }
+
+        function getCookie(name) {
+            var eq = name + '=';
+            var parts = document.cookie.split(';');
+            for (var i = 0; i < parts.length; i++) {
+                var c = parts[i].trim();
+                if (c.indexOf(eq) === 0) return c.substring(eq.length);
+            }
+            return null;
+        }
+    </script>
+</body>
+</html>

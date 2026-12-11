@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Создание комнаты</title>
+    <link rel="icon" href="data:,">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: Calibri, sans-serif; }
+
+        body {
+            background: linear-gradient(135deg, #2c2c2c, #2c2c2c);
+            color: white;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+        }
+
+        .app-header {
+            flex: 0 0 auto;
+            text-align: center;
+            padding: 18px 20px 10px;
+            background: #2c2c2c;
+            z-index: 10;
+            align-self: stretch;
+            border-bottom: 2px solid rgba(255, 171, 61, 0.15);
+        }
+
+        h1 { 
+            text-align: center; 
+            margin-bottom: 10px; 
+            font-size: 32px; 
+            width: 100%; 
+        }
+
+        .description {
+            text-align: left;
+            margin-top: 30px;
+            margin-bottom: 20px;
+            line-height: 1.5;
+            max-width: 600px;
+            font-size: 22px;
+            opacity: 0.9;
+        }
+
+        .upload-section {
+            border-radius: 15px;
+            padding: 30px;
+            width: 100%;
+            max-width: 700px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .open-room {
+            border-radius: 15px;
+            padding: 30px;
+            width: 100%;
+            max-width: 700px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+        }
+        .open-room a {
+            display: block;
+            width: 100%;
+        }
+        .open-room a .normal-btn {
+            width: 100%;
+        }
+
+        .file-input {
+            width: 100%;
+            padding: 15px;
+            background: rgba(255,255,255,0.064);
+            border: 2px solid rgba(255,255,255,0.212);
+            border-radius: 10px;
+            color: white;
+            font-size: 24px;
+            transition: all 0.3s ease;
+        }
+        .file-input:hover { background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.5); }
+        .file-input::file-selector-button {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 5px;
+            color: white;
+            padding: 8px 15px;
+            cursor: pointer;
+            margin-right: 15px;
+        }
+        .file-input::file-selector-button:hover { background: rgba(255,255,255,0.3); }
+
+        .action-btn {
+            padding: 15px 30px;
+            background: rgba(255,171,61,0.199);
+            border: 2px solid #FFAA3D;
+            border-radius: 10px;
+            color: white;
+            cursor: pointer;
+            font-size: 24px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+        .action-btn:hover:not(:disabled) { background: rgba(255,171,61,0.331); }
+        .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .normal-btn {
+            padding: 15px 30px;
+            background: rgba(255,255,255,0.064);
+            border: 2px solid #FFAA3D;
+            border-radius: 10px;
+            color: white;
+            cursor: pointer;
+            font-size: 24px;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+        .normal-btn:hover:not(:disabled) { background: rgba(255,255,255,0.3); }
+        .normal-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .status {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 15px;
+            text-align: center;
+            line-height: 1.5;
+            word-break: break-word;
+            display: none;
+        }
+        .status.info    { background: rgba(255,171,61,0.15);  border: 1px solid rgba(255,171,61,0.4);  color: #ffcc99; }
+        .status.success { background: rgba(76,175,80,0.15);   border: 1px solid rgba(76,175,80,0.4);   color: #99ff99; }
+        .status.error   { background: rgba(255,80,80,0.15);   border: 1px solid rgba(255,80,80,0.4);   color: #ff9999; }
+        .status.warn    { background: rgba(255,220,80,0.15);  border: 1px solid rgba(255,220,80,0.4);  color: #ffe766; }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            display: none;
+        }
+        .progress-bar.visible { display: block; }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ffaa3d, #ff8833);
+            width: 0%;
+            transition: width 0.15s ease;
+        }
+
+        .created {
+            text-align: center;
+            margin-bottom: 20px;
+            line-height: 1.5;
+            font-size: 24px;
+            opacity: 0.9;
+            padding: 30px;
+            width: 100%;
+            max-width: 700px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+            visibility: hidden;
+        }
+    </style>
+</head>
+<body>
+    <header class="app-header">
+        <h1>Создать комнату</h1>
+    </header>
+    <div class="container">
+        
+
+        <div class="description">
+            Загрузите файл .pdf или видео (.mp4, .webm, .ogv, .mov), чтобы создать комнату.
+            Комната будет удалена через 2 дня.
+        </div>
+
+        <div class="upload-section">
+            <input type="file"
+                id="pdfFile"
+                accept=".pdf,.mp4,.m4v,.webm,.ogv,.mov,.mkv,.avi,video/*,application/pdf"
+                class="file-input">
+            <button id="uploadBtn" onclick="uploadFile()" class="action-btn">Загрузить файл</button>
+            <div id="upload-status" class="status"></div>
+            <div id="progress-bar" class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+        </div>
+
+        <div class="created" id="created">
+            <h1 id="roomNumber">Номер комнаты</h1>
+            <button onclick="redirect()" class="action-btn">Перейти</button>
+        </div>
+
+        <div class="open-room">
+            <a href="OpenRoom.html">
+                <button id="openRoomBtn" class="normal-btn">Все комнаты</button>
+            </a>
+            <div id="upload-status" class="status"></div>
+            <div id="progress-bar" class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+        </div>
+    </div>
+    <script>
+        // ─────────────────────────────────────────────────────
+        //  Настройки
+        // ─────────────────────────────────────────────────────
+        const CHUNK_SIZE = 512 * 1024; // 1 МБ — укладывается в upload_max_filesize=2M
+        const PARALLEL       = 3;                // сколько кусков шлём одновременно
+        const MAX_FILE_SIZE  = 500 * 1024 * 1024; // 500 МБ (общий лимит клиента)
+        const MAX_RETRIES    = 3;                // ретраев на каждый кусок
+
+        // ─────────────────────────────────────────────────────
+        //  Main flow
+        // ─────────────────────────────────────────────────────
+        async function uploadFile() {
+            const fileInput = document.getElementById('pdfFile');
+            const uploadBtn = document.getElementById('uploadBtn');
+            const file = fileInput.files[0];
+
+            if (!file) {
+                alert('Пожалуйста, выберите файл.');
+                return;
+            }
+            if (file.size === 0) {
+                alert('Файл пустой.');
+                return;
+            }
+
+            const nameLower = file.name.toLowerCase();
+            const isPdf   = file.type === 'application/pdf' || nameLower.endsWith('.pdf');
+            const isVideo = file.type.startsWith('video/') || /\.(mp4|m4v|webm|ogv|mov|mkv|avi)$/.test(nameLower);
+
+            if (!isPdf && !isVideo) {
+                alert('Пожалуйста, выберите PDF или видеофайл.\nПолучено: "' + file.type + '" (' + file.name + ')');
+                return;
+            }
+
+            if (file.size > MAX_FILE_SIZE) {
+                alert(
+                    'Файл слишком большой.\nМаксимум: ' +
+                    (MAX_FILE_SIZE / 1024 / 1024) + ' МБ.\nТвой: ' +
+                    (file.size / 1024 / 1024).toFixed(1) + ' МБ.'
+                );
+                return;
+            }
+
+            const sizeMB      = (file.size / 1024 / 1024).toFixed(2);
+            const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+
+            console.log('=== ФАЙЛ ===');
+            console.log('Имя:', file.name);
+            console.log('Тип:', JSON.stringify(file.type));
+            console.log('Размер:', sizeMB, 'МБ');
+            console.log('Кусков:', totalChunks, '(по', (CHUNK_SIZE/1024/1024).toFixed(1), 'МБ)');
+
+            const uploadId = generateUploadId();
+            console.log('uploadId:', uploadId);
+
+            uploadBtn.disabled = true;
+            uploadBtn.textContent = 'Загрузка 0%';
+            showProgress(0);
+            showStatus('Подготовка...', 'info');
+
+            try {
+                // 1. Грузим куски
+                await uploadAllChunks(uploadId, totalChunks, file, function(bytesDone, totalBytes) {
+                    const pct = Math.round(bytesDone / totalBytes * 100);
+                    uploadBtn.textContent = 'Загрузка ' + pct + '%';
+                    showProgress(pct);
+                    showStatus(
+                        'Отправка: ' + (bytesDone / 1024 / 1024).toFixed(2) + ' / ' +
+                        (totalBytes / 1024 / 1024).toFixed(2) + ' МБ (' + pct + '%)',
+                        'info'
+                    );
+                });
+
+                // 2. Финализируем
+                showStatus('Сборка файла на сервере...', 'info');
+                uploadBtn.textContent = 'Сборка...';
+                showProgress(100);
+
+                const result = await finalizeUpload(uploadId, totalChunks, file);
+
+                if (result.success) {
+                    showStatus('Готово! Комната ' + result.room.Number, 'success');
+                    setCookie('RoomNumber', result.room.Number);
+                    successCreated(result.room.Number);
+                } else {
+                    showStatus('Ошибка: ' + (result.message || 'неизвестно'), 'error');
+                }
+            } catch (err) {
+                console.error('Upload error:', err);
+                showStatus('Ошибка загрузки: ' + err.message, 'error');
+            } finally {
+                uploadBtn.disabled = false;
+                uploadBtn.textContent = 'Загрузить файл';
+            }
+        }
+
+        // ─────────────────────────────────────────────────────
+        //  Chunk upload с параллельностью и ретраями
+        // ─────────────────────────────────────────────────────
+        async function uploadAllChunks(uploadId, totalChunks, file, onProgress) {
+            const chunks = [];
+            for (let i = 0; i < totalChunks; i++) {
+                const start = i * CHUNK_SIZE;
+                const end   = Math.min(start + CHUNK_SIZE, file.size);
+                chunks.push({ index: i, blob: file.slice(start, end), size: end - start });
+            }
+
+            let bytesDone = 0;
+            let nextIndex = 0;
+            let active = 0;
+            let rejected = false;
+
+            return new Promise(function(resolve, reject) {
+                function launch() {
+                    if (rejected) return;
+                    while (active < PARALLEL && nextIndex < chunks.length) {
+                        const c = chunks[nextIndex++];
+                        active++;
+                        uploadChunkWithRetry(uploadId, c.index, totalChunks, c.blob, c.size)
+                            .then(function() {
+                                active--;
+                                bytesDone += c.size;
+                                onProgress(bytesDone, file.size);
+                                if (nextIndex >= chunks.length && active === 0) {
+                                    resolve();
+                                } else {
+                                    launch();
+                                }
+                            })
+                            .catch(function(err) {
+                                if (rejected) return;
+                                rejected = true;
+                                reject(err);
+                            });
+                    }
+                }
+                launch();
+            });
+        }
+
+        async function uploadChunkWithRetry(uploadId, index, total, blob, size) {
+            let lastErr;
+            for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+                try {
+                    return await uploadChunk(uploadId, index, total, blob, size);
+                } catch (e) {
+                    lastErr = e;
+                    if (attempt < MAX_RETRIES) {
+                        const delay = 400 * Math.pow(2, attempt);
+                        console.warn('Chunk ' + index + ' failed (' + e.message + '), retry in ' + delay + 'ms');
+                        await new Promise(function(r) { setTimeout(r, delay); });
+                    }
+                }
+            }
+            throw new Error('Chunk ' + index + ' failed after ' + MAX_RETRIES + ' retries: ' + lastErr.message);
+        }
+
+        function uploadChunk(uploadId, index, total, blob, size) {
+            return new Promise(function(resolve, reject) {
+                const fd = new FormData();
+                fd.append('uploadId', uploadId);
+                fd.append('chunkIndex', String(index));
+                fd.append('totalChunks', String(total));
+                fd.append('chunk', blob, 'chunk_' + index + '.bin');
+
+                const xhr = new XMLHttpRequest();
+                xhr.open('POST', 'create-new-room.php?action=chunk');
+                xhr.timeout = 30000;
+
+                xhr.addEventListener('load', function() {
+                    if (xhr.status !== 200) {
+                        reject(new Error('HTTP ' + xhr.status + ': ' + xhr.responseText.slice(0, 200)));
+                        return;
+                    }
+                    let json;
+                    try {
+                        json = JSON.parse(xhr.responseText);
+                    } catch (e) {
+                        reject(new Error('Invalid JSON: ' + xhr.responseText.slice(0, 200)));
+                        return;
+                    }
+                    if (json.success) resolve(json);
+                    else reject(new Error(json.message || 'Chunk rejected'));
+                });
+                xhr.addEventListener('error',   function() { reject(new Error('Network error')); });
+                xhr.addEventListener('timeout', function() { reject(new Error('Timeout')); });
+                xhr.addEventListener('abort',   function() { reject(new Error('Aborted')); });
+
+                xhr.send(fd);
+            });
+        }
+
+        function finalizeUpload(uploadId, totalChunks, file) {
+            return new Promise(function(resolve, reject) {
+                const fd = new FormData();
+                fd.append('uploadId', uploadId);
+                fd.append('totalChunks', String(totalChunks));
+                fd.append('fileName', file.name);
+                fd.append('fileType', file.type || '');
+
+                const xhr = new XMLHttpRequest();
+                xhr.open('POST', 'create-new-room.php?action=finalize');
+                xhr.timeout = 180000; // 3 минуты на склейку
+
+                xhr.addEventListener('load', function() {
+                    let json;
+                    try {
+                        json = JSON.parse(xhr.responseText);
+                    } catch (e) {
+                        reject(new Error('Server returned non-JSON (HTTP ' + xhr.status + '): ' + xhr.responseText.slice(0, 300)));
+                        return;
+                    }
+                    resolve(json);
+                });
+                xhr.addEventListener('error',   function() { reject(new Error('Network error on finalize')); });
+                xhr.addEventListener('timeout', function() { reject(new Error('Finalize timeout')); });
+
+                xhr.send(fd);
+            });
+        }
+
+        // ─────────────────────────────────────────────────────
+        //  UI helpers
+        // ─────────────────────────────────────────────────────
+        function showStatus(text, type) {
+            const el = document.getElementById('upload-status');
+            el.textContent = text;
+            el.className = 'status ' + (type || 'info');
+            el.style.display = 'block';
+        }
+
+        function showProgress(pct) {
+            const bar = document.getElementById('progress-bar');
+            const fill = document.getElementById('progress-fill');
+            if (pct === null || pct === undefined) {
+                bar.classList.remove('visible');
+            } else {
+                bar.classList.add('visible');
+                fill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+            }
+        }
+
+        function successCreated(roomNumber) {
+            const section = document.getElementById('created');
+            section.style.visibility = 'visible';
+            document.getElementById('roomNumber').innerText = 'Номер комнаты ' + roomNumber;
+            // Прячем прогресс-бар, оставляем только «Готово»
+            showProgress(null);
+        }
+
+        function redirect() {
+            window.location.href = 'PDFViewer.HTML';
+        }
+
+        function generateUploadId() {
+            const arr = new Uint8Array(12);
+            crypto.getRandomValues(arr);
+            let s = '';
+            for (let i = 0; i < arr.length; i++) {
+                s += arr[i].toString(16).padStart(2, '0');
+            }
+            return s;
+        }
+
+        function setCookie(name, value, days) {
+            days = days || 1;
+            const date = new Date();
+            date.setTime(date.getTime() + (days * 24 * 60 * 60 * 1000));
+            const expires = 'expires=' + date.toUTCString();
+            document.cookie = name + '=' + value + ';' + expires + ';path=/';
+        }
+    </script>
+</body>
+</html>
