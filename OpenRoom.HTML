@@ -28,7 +28,6 @@
             overflow: hidden;
         }
 
-        /* ── header stays at top ── */
         .app-header {
             flex: 0 0 auto;
             text-align: center;
@@ -297,6 +296,15 @@
             font-size: 18px;
             color: rgba(255, 255, 255, 0.7);
         }
+        .spinner {
+            display: inline-block;
+            font-size: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to   { transform: rotate(360deg); }
+        }
 
         .error {
             background: rgba(255, 0, 0, 0.2);
@@ -314,7 +322,6 @@
             width: 100%;
         }
 
-        /* ── scrollbar styling for right panel ── */
         .right-panel::-webkit-scrollbar {
             width: 6px;
         }
@@ -333,7 +340,6 @@
             background: rgba(255, 171, 61, 0.6);
         }
 
-        /* ── responsive tweaks ── */
         @media (max-width: 768px) {
             .left-panel {
                 padding: 16px 16px 20px;
@@ -487,20 +493,17 @@
                 <div class="panel-title">Или выберите из списка:</div>
 
                 <div class="loading" id="loading">
-                    <p>Loading available rooms...</p>
+                    <div class="spinner">◐</div>
                 </div>
 
                 <div id="error-container"></div>
 
                 <div id="rooms-container" class="rooms-container" style="display: none;">
-                    <!-- Room buttons will be dynamically added here -->
                 </div>
             </div>
 
         </div>
-        <!-- /main-content -->
     </div>
-    <!-- /app -->
 
     <script>
         let selectedRoom = null;

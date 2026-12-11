@@ -31,8 +31,21 @@ if (!file_exists($jsonFile) || !is_writable($jsonFile)) {
 }
 
 try {
-    $data = json_decode(file_get_contents($jsonFile), true);
+    $fp = fopen($jsonFile, 'c+');
+    if (!$fp) {
+        throw new Exception('Cannot open JSON file');
+    }
+    flock($fp, LOCK_EX);
+
+    $content = '';
+    while (!feof($fp)) {
+        $content .= fread($fp, 8192);
+    }
+
+    $data = json_decode($content, true);
     if ($data === null || !isset($data['Rooms'])) {
+        flock($fp, LOCK_UN);
+        fclose($fp);
         throw new Exception('Invalid JSON format');
     }
 
@@ -56,12 +69,24 @@ try {
     unset($room);
 
     if (!$roomFound) {
+        flock($fp, LOCK_UN);
+        fclose($fp);
         http_response_code(404);
         echo json_encode(['success' => false, 'message' => 'Room not found']);
         exit;
     }
 
-    if (file_put_contents($jsonFile, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)) === false) {
+    $json = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+
+    ftruncate($fp, 0);
+    rewind($fp);
+    $ok = fwrite($fp, $json) !== false;
+    fflush($fp);
+
+    flock($fp, LOCK_UN);
+    fclose($fp);
+
+    if (!$ok) {
         throw new Exception('Failed to write JSON');
     }
 

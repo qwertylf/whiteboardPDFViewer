@@ -243,8 +243,8 @@ if ($action === 'finalize') {
         'LastUpdate'  => round(microtime(true) * 1000),
         'PDFLink'     => './Uploads/' . $finalName,
         'FileType'    => $fileType,
-        'Date'        => date('m.d.Y'),
-        'ExpiredDate' => date('m.d.Y', strtotime('+2 days')),
+        'Date'        => date('d.m.Y'),
+        'ExpiredDate' => date('d.m.Y', strtotime('+2 days')),
     ];
 
     $roomExists = false;
@@ -326,7 +326,7 @@ function cleanupExpiredRooms(&$roomsData, $uploadDir) {
         if (!empty($room['ExpiredDate'])) {
             $parts = explode('.', $room['ExpiredDate']);
             if (count($parts) === 3) {
-                $expiredTimestamp = mktime(0, 0, 0, (int)$parts[0], (int)$parts[1], (int)$parts[2]);
+                $expiredTimestamp = mktime(23, 59, 59, (int)$parts[1], (int)$parts[0], (int)$parts[2]);
                 if ($expiredTimestamp <= $currentTimestamp) {
                     if (!empty($room['PDFLink'])) {
                         $filename = basename($room['PDFLink']);
