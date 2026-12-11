@@ -538,7 +538,7 @@
                     }
                 } catch (error) {
                     console.error('Error loading room data:', error);
-                    showError('Failed to load room data: ' + error.message);
+                    showError('Не удалось загрузить список комнат ' + error.message);
                     loadingEl.style.display = 'none';
                 }
             }
@@ -608,10 +608,10 @@
                     );
 
                     if (filteredRooms.length === 0) {
-                        searchResults.textContent = 'No rooms found matching "' + searchTerm + '"';
+                        searchResults.textContent = 'Не найдено комнат по запросу "' + searchTerm + '"';
                         searchResults.style.color = '#ff9999';
                     } else {
-                        searchResults.textContent = `Found ${filteredRooms.length} room(s)`;
+                        searchResults.textContent = `Найдено комнат: ${filteredRooms.length}`;
                         searchResults.style.color = '#99ff99';
 
                         // Auto-select if only one room matches
@@ -638,7 +638,7 @@
                 if (filteredRooms.length > 0) {
                     const roomNumber = filteredRooms[0].Number;
                     setCookie("RoomNumber", roomNumber);
-                    window.location.href = `PDFViewer.HTML`;
+                    window.location.href = `PDFViewer.html`;
                 }
             }
 
@@ -646,7 +646,7 @@
                 const roomNumber = searchInput.value.trim();
 
                 if (!roomNumber) {
-                    searchResults.textContent = 'Please enter a room number';
+                    searchResults.textContent = 'Введите номер комнаты';
                     searchResults.style.color = '#ff9999';
                     return;
                 }
@@ -655,9 +655,9 @@
 
                 if (foundRoom) {
                     setCookie("RoomNumber", roomNumber);
-                    window.location.href = `PDFViewer.HTML`;
+                    window.location.href = `PDFViewer.html`;
                 } else {
-                    searchResults.textContent = `Room ${roomNumber} not found`;
+                    searchResults.textContent = `Комната ${roomNumber} не найдена`;
                     searchResults.style.color = '#ff9999';
 
                     // Check if there are any similar rooms
@@ -666,7 +666,7 @@
                     );
 
                     if (similarRooms.length > 0) {
-                        searchResults.textContent += `. Did you mean: ${similarRooms.slice(0, 3).map(r => r.Number).join(', ')}?`;
+                        searchResults.textContent += `. Возможно, вы имели в виду: ${similarRooms.slice(0, 3).map(r => r.Number).join(', ')}?`;
                         // Highlight similar rooms
                         displayRooms(similarRooms);
                     }
@@ -681,7 +681,7 @@
                         // Don't show error if we're searching and no results
                         return;
                     }
-                    showError('No rooms available');
+                    showError('Комнаты отсутствуют');
                     return;
                 }
 
@@ -707,7 +707,7 @@
                         selectedRoom = room.Number;
 
                         setCookie("RoomNumber", selectedRoom);
-                        window.location.href = `PDFViewer.HTML`;
+                        window.location.href = `PDFViewer.html`;
                     });
 
                     roomsContainer.appendChild(roomBtn);

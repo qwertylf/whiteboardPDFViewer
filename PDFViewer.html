@@ -52,7 +52,7 @@
 </head>
 <body>
     <div class="container">
-        <div class="loading" id="loading"><p>Loading...</p></div>
+        <div class="loading" id="loading"><p>Загрузка...</p></div>
         <div id="error-container"></div>
 
         <div class="pdf-container" id="pdf-container">
@@ -151,7 +151,7 @@
                     renderPage(1);
                     updateNav();
                 }).catch(function(err) {
-                    showError('Failed to load PDF: ' + (err.message || 'unknown'));
+                    showError('Не удалось загрузить PDF: ' + (err.message || 'unknown'));
                 });
             }
 
@@ -171,7 +171,7 @@
                         updateNav();
                     });
                 }).catch(function(err) {
-                    showError('Render error: ' + err.message);
+                    showError('Ошибка отрисовки: ' + err.message);
                 });
             }
 
@@ -269,7 +269,7 @@
 
                 var overlay = document.createElement('div');
                 overlay.className = 'autoplay-overlay';
-                overlay.innerHTML = '<div>▶ Click to join live playback</div>';
+                overlay.innerHTML = '<div>▶ Нажмите, чтобы присоединиться к просмотру</div>';
                 overlay.addEventListener('click', function() {
                     overlay.remove();
                     autoplayBlocked = false;
@@ -322,7 +322,7 @@
                     json = await resp.json();
                 } catch (e) {
                     syncBadge.className = 'sync-badge out';
-                    syncBadge.textContent = 'offline';
+                    syncBadge.textContent = 'офлайн';
                     return;
                 }
                 if (!json.success || !json.data || !json.data.Rooms) return;
@@ -400,7 +400,7 @@
                     var resp = await fetch('get-file.php', { cache: 'no-store' });
                     var json = await resp.json();
                     if (!json.success || !json.data || !json.data.Rooms) {
-                        showError('Room data unavailable');
+                        showError('Данные комнаты недоступны');
                         return;
                     }
                     if (json.serverTime) {
@@ -408,7 +408,7 @@
                     }
 
                     var room = json.data.Rooms.find(function(r) { return r.Number === roomNumber; });
-                    if (!room) { showError('Room not found'); return; }
+                    if (!room) { showError('Комната не найдена'); return; }
 
                     pdfFilePath = room.PDFLink;
                     mediaType = room.FileType ||
@@ -425,7 +425,7 @@
 
                     setInterval(pollServer, 1000);
                 } catch (e) {
-                    showError('Failed to load room: ' + e.message);
+                    showError('Не удалось загрузить комнату: ' + e.message);
                 }
             })();
 
